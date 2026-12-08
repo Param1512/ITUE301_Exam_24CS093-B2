@@ -9,6 +9,8 @@ const hubRoutes = require('./routes/hubRoutes');
 const parcelRoutes = require('./routes/parcelRoutes');
 const Customer = require('./models/Customer');
 const Parcel = require('./models/Parcel');
+const parcelEvents = require('./events/parcelEvents');
+const notificationListener = require('./listeners/notificationListener');
 
 const app = express();
 
@@ -32,6 +34,7 @@ async function start() {
     }
     await mongoose.connect(process.env.MONGO_URI);
     await Promise.all([Customer.init(), Parcel.init()]);
+    parcelEvents.on('parcel-booked', notificationListener);
     const port = process.env.PORT || 5000;
     app.listen(port, () => console.log(`SwiftParcel API listening on port ${port}`));
   } catch (error) {

@@ -3,6 +3,8 @@ const mongoose = require('mongoose');
 const { randomInt } = require('node:crypto');
 const Hub = require('../models/Hub');
 const Parcel = require('../models/Parcel');
+const Customer = require('../models/Customer');
+const parcelEvents = require('../events/parcelEvents');
 const authGuard = require('../middleware/authGuard');
 const authorize = require('../middleware/authorize');
 const validateParcel = require('../middleware/validateParcel');
@@ -35,6 +37,20 @@ router.post('/', authGuard, authorize('customer'), validateParcel, async (req, r
       weightKg,
       serviceType,
       charge
+    });
+
+    res.once('finish', async () => {
+      try {
+        const customer = await Customer.findById(parcel.customerId).select('email');
+        if (!customer) throw new Error('Customer not found');
+        parcelEvents.emit('parcel-booked', {
+          trackingId: parcel.trackingId,
+          destinationCity: parcel.destinationCity,
+          email: customer.email
+        });
+      } catch (error) {
+        console.error(`[NOTIFY] error ${trackingId}:`, error.message);
+      }
     });
     res.status(201).json({ success: true, parcel, trackingId });
   } catch (error) {

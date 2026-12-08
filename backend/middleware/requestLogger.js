@@ -1,7 +1,8 @@
 module.exports = function requestLogger(req, res, next) {
   const start = Date.now();
+  const path = req.path;
   res.on('finish', () => {
-    console.log(req.method, req.path, res.statusCode, `${Date.now() - start} ms`);
+    console.log(req.method, path, res.statusCode, `${Date.now() - start} ms`);
   });
   next();
 };
